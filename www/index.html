@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>BT Mixer – มิกเซอร์เสียงเชื่อมบลูทูธ</title>
+<meta name="claude:search" content="เครื่องมิกซ์เสียงแบบ DJ สองเด็คบนเว็บ โหลดเพลงจากเครื่อง ปรับอีคิว เครื่องเลื่อนครอสเฟด และเลือกส่งเสียงออกลำโพงหรือหูฟังบลูทูธได้ รองรับคอนโทรลเลอร์ MIDI ผ่านบลูทูธ หน้าตาคล้ายโต๊ะมิกซ์ฮาร์ดแวร์">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e4e7ec;--panel:#f4f5f7;--ink:#1c2028;--mute:#5d6572;--line:#c3c8d1;--a:#e4492b;--b:#0e9a8c;--bt:#2f6df6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1e24;--panel:#262a32;--ink:#eceef2;--mute:#9aa2b0;--line:#3a404b;--a:#ff7a5c;--b:#2fd0bf;--bt:#6c97ff}}
+:root[data-theme="dark"]{--bg:#1b1e24;--panel:#262a32;--ink:#eceef2;--mute:#9aa2b0;--line:#3a404b;--a:#ff7a5c;--b:#2fd0bf;--bt:#6c97ff}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;line-height:1.5}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
+button,select,input[type=file]{font:inherit;color:var(--ink)}
+button,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+button.bt{background:var(--bt);color:#fff;border-color:var(--bt);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--bt);outline-offset:2px}
+.status{font-size:.88rem;color:var(--mute);flex:1 1 100%}
+.decks{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.decks{grid-template-columns:1fr}}
+.deck{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;padding:14px}
+.deck.a{--c:var(--a)}.deck.b{--c:var(--b)}
+.deck h2{margin:0 0 6px;font-size:1.05rem}
+.track{font-size:.88rem;color:var(--mute);min-height:1.4em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.row label{width:84px;font-size:.85rem;color:var(--mute);flex:none}
+.row output{width:48px;text-align:right;font-size:.8rem;color:var(--mute);flex:none}
+input[type=range]{flex:1;accent-color:var(--c,var(--bt));min-width:0}
+.seek{width:100%}
+.play{background:var(--c);color:#fff;border-color:var(--c);font-weight:700;min-width:96px}
+.xf{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.xf .row label{width:110px}
+.meter{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--b),var(--bt) 70%,var(--a))}
+.midi{font-size:.85rem;color:var(--mute);margin-top:12px}
+.midi b{color:var(--ink)}
+.eqs{display:flex;gap:4px;justify-content:space-between;margin-top:8px}
+.eqb{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;font-size:.78rem;color:var(--mute)}
+.vert{writing-mode:vertical-lr;direction:rtl;width:32px;height:150px;flex:none;accent-color:var(--bt)}
+</style>
+</head>
+<body>
+<main>
+<h1>BT Mixer: มิกซ์เสียงสองเด็ค ส่งออกบลูทูธ</h1>
+
+<section class="bar" aria-label="เชื่อมต่ออุปกรณ์">
+  <button class="bt" id="btOut">เลือกลำโพงหรือหูฟังบลูทูธ</button>
+  <select id="sinks" aria-label="อุปกรณ์เสียงออก"><option value="">อุปกรณ์เริ่มต้นของระบบ</option></select>
+  <button id="midiBtn">เชื่อมต่อคอนโทรลเลอร์ MIDI</button>
+  <div class="status" id="status" role="status">จับคู่ลำโพงบลูทูธกับเครื่องในการตั้งค่าระบบก่อน แล้วกด “เลือกลำโพงหรือหูฟังบลูทูธ”</div>
+</section>
+
+<div class="decks" id="decks"></div>
+
+<section class="xf" aria-label="มิกเซอร์หลัก">
+  <div class="row"><label for="xf">ครอสเฟดเดอร์</label><input type="range" id="xf" min="0" max="100" value="50"><output id="xfo">กลาง</output></div>
+  <div class="row"><label for="mv">เสียงรวม</label><input type="range" id="mv" min="0" max="100" value="80"><output id="mvo">80%</output></div>
+  <div class="row"><label>ระดับเสียง</label><div class="meter" style="flex:1"><i id="lvl"></i></div></div>
+  <div class="midi" id="midiInfo">คอนโทรลเลอร์ MIDI: CC 7 = เด็ค A, CC 8 = เด็ค B, CC 10 = ครอสเฟดเดอร์, CC 11 = เสียงรวม</div>
+</section>
+<section class="xf" aria-label="อีคิวรวม"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><strong>อีคิวรวม 8 แบนด์ (ใช้กับเสียงที่ส่งออกทั้งหมด)</strong><span id="eqp" style="display:flex;gap:6px;flex-wrap:wrap"></span></div><div class="eqs" id="eqs"></div></section>
+<section class="xf" aria-label="DSP"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><strong>DSP เอฟเฟกต์เสียง (ใช้กับเสียงที่ส่งออกทั้งหมด)</strong><button id="dspReset">รีเซ็ต DSP</button></div>
+<div class="row"><label for="cm">คอมเพรสเซอร์</label><input type="range" id="cm" min="0" max="100" value="0"><output id="cmo"></output></div>
+<div class="row"><label for="lim">ลิมิตเตอร์</label><input type="checkbox" id="lim" checked style="flex:none;width:20px;height:20px"><span style="font-size:.82rem;color:var(--mute)">กันเสียงแตกเมื่อดังเกินไป</span></div>
+<div class="row"><label for="dt">เอคโค่: เวลา</label><input type="range" id="dt" min="50" max="800" value="300"><output id="dto"></output></div>
+<div class="row"><label for="df">เอคโค่: ซ้ำ</label><input type="range" id="df" min="0" max="90" value="35"><output id="dfo"></output></div>
+<div class="row"><label for="dm">เอคโค่: ปริมาณ</label><input type="range" id="dm" min="0" max="100" value="0"><output id="dmo"></output></div>
+<div class="row"><label for="rs">รีเวิร์บ: ขนาด</label><input type="range" id="rs" min="5" max="40" value="20"><output id="rso"></output></div>
+<div class="row"><label for="rm">รีเวิร์บ: ปริมาณ</label><input type="range" id="rm" min="0" max="100" value="0"><output id="rmo"></output></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let ctx,master,analyser;const decks={};
+const status=t=>$('status').textContent=t;
+
+function deckHTML(k){return `<section class="deck ${k}" aria-label="เด็ค ${k.toUpperCase()}">
+<h2>เด็ค ${k.toUpperCase()}</h2><div class="track" id="t${k}">ยังไม่ได้เลือกเพลง</div>
+<input type="file" accept="audio/*" id="f${k}" aria-label="เลือกไฟล์เพลงสำหรับเด็ค ${k.toUpperCase()}">
+<div class="row"><button class="play" id="p${k}">เล่น</button><input class="seek" type="range" id="s${k}" min="0" max="1000" value="0" aria-label="ตำแหน่งเพลง"><output id="tm${k}">0:00</output></div>
+<div class="row"><label for="v${k}">ระดับเสียง</label><input type="range" id="v${k}" min="0" max="100" value="80"><output id="vo${k}">80%</output></div>
+<div class="row"><label for="hi${k}">แหลม</label><input type="range" id="hi${k}" min="-12" max="12" value="0"><output id="hio${k}">0 dB</output></div>
+<div class="row"><label for="md${k}">กลาง</label><input type="range" id="md${k}" min="-12" max="12" value="0"><output id="mdo${k}">0 dB</output></div>
+<div class="row"><label for="lo${k}">ทุ้ม</label><input type="range" id="lo${k}" min="-12" max="12" value="0"><output id="loo${k}">0 dB</output></div>
+<div class="row"><label for="r${k}">ความเร็ว</label><input type="range" id="r${k}" min="80" max="120" value="100"><output id="ro${k}">100%</output></div>
+</section>`}
+$('decks').innerHTML=deckHTML('a')+deckHTML('b');
+
+function init(){
+  if(ctx){ if(ctx.state==='suspended')ctx.resume(); return; }
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=512;
+  EQF.forEach((f,i)=>{const n=ctx.createBiquadFilter();n.type=i===0?'lowshelf':i===EQF.length-1?'highshelf':'peaking';n.frequency.value=f;n.Q.value=1.1;eqf.push(n);});
+  master.connect(eqf[0]);eqf.forEach((n,i)=>{if(i<eqf.length-1)n.connect(eqf[i+1]);});buildDSP(eqf[eqf.length-1]);analyser.connect(ctx.destination);
+  EQF.forEach((_,i)=>setEQ(i));
+  setMaster();
+  ['a','b'].forEach(k=>{
+    const el=new Audio();el.preservesPitch=false;
+    const src=ctx.createMediaElementSource(el);
+    const lo=ctx.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=200;
+    const md=ctx.createBiquadFilter();md.type='peaking';md.frequency.value=1000;md.Q.value=.8;
+    const hi=ctx.createBiquadFilter();hi.type='highshelf';hi.frequency.value=4000;
+    const vol=ctx.createGain(),xf=ctx.createGain();
+    src.connect(lo);lo.connect(md);md.connect(hi);hi.connect(vol);vol.connect(xf);xf.connect(master);
+    decks[k]={el,lo,md,hi,vol,xf};
+    el.addEventListener('timeupdate',()=>{ if(el.duration){$('s'+k).value=el.currentTime/el.duration*1000;} $('tm'+k).textContent=fmt(el.currentTime)});
+    el.addEventListener('ended',()=>$('p'+k).textContent='เล่น');
+    applyDeck(k);
+  });
+  setXF();meter();
+}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function applyDeck(k){const d=decks[k];if(!d)return;
+  d.vol.gain.value=$('v'+k).value/100;
+  d.hi.gain.value=+$('hi'+k).value;d.md.gain.value=+$('md'+k).value;d.lo.gain.value=+$('lo'+k).value;
+  d.el.playbackRate=$('r'+k).value/100;
+}
+function setXF(){const x=$('xf').value/100;if(!decks.a)return;
+  decks.a.xf.gain.value=Math.cos(x*Math.PI/2);decks.b.xf.gain.value=Math.sin(x*Math.PI/2);}
+function setMaster(){if(master)master.gain.value=$('mv').value/100;}
+
+['a','b'].forEach(k=>{
+  $('f'+k).onchange=e=>{const f=e.target.files[0];if(!f)return;init();
+    const d=decks[k];d.el.src=URL.createObjectURL(f);d.el.load();$('t'+k).textContent=f.name;$('p'+k).textContent='เล่น';applyDeck(k);};
+  $('p'+k).onclick=()=>{init();const d=decks[k];if(!d.el.src){status('เลือกไฟล์เพลงให้เด็ค '+k.toUpperCase()+' ก่อน');return;}
+    if(d.el.paused){d.el.play();$('p'+k).textContent='หยุด';}else{d.el.pause();$('p'+k).textContent='เล่น';}};
+  $('s'+k).oninput=e=>{const d=decks[k];if(d&&d.el.duration)d.el.currentTime=e.target.value/1000*d.el.duration;};
+  [['v','vo','%'],['hi','hio',' dB'],['md','mdo',' dB'],['lo','loo',' dB'],['r','ro','%']].forEach(([i,o,u])=>{
+    $(i+k).oninput=()=>{$(o+k).textContent=$(i+k).value+u;applyDeck(k);};});
+});
+$('xf').oninput=()=>{const v=+$('xf').value;$('xfo').textContent=v===50?'กลาง':v<50?'A '+(100-v)+'%':'B '+v+'%';setXF();};
+$('mv').oninput=()=>{$('mvo').textContent=$('mv').value+'%';setMaster();};
+
+function meter(){const buf=new Uint8Array(analyser.fftSize);
+  (function loop(){analyser.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));
+    $('lvl').style.width=Math.min(100,m/128*140)+'%';requestAnimationFrame(loop);})();}
+
+/* Master graphic EQ */
+const EQF=[60,150,400,1000,2400,6000,10000,16000];const eqf=[];
+const EQP={'ปกติ':[0,0,0,0,0,0,0,0],'เบสแน่น':[7,5,2,0,0,0,0,0],'เสียงร้องชัด':[-3,-2,0,3,5,3,0,-1],'เพิ่มแหลม':[0,0,0,0,1,4,6,7]};
+const hz=f=>f>=1000?f/1000+' kHz':f+' Hz';
+$('eqs').innerHTML=EQF.map((f,i)=>`<div class="eqb"><output id="eqo${i}">0</output><input type="range" class="vert" id="eq${i}" min="-12" max="12" value="0" aria-label="อีคิวรวม ${hz(f)}"><span>${f>=1000?f/1000+'k':f}</span></div>`).join('');
+function setEQ(i){$('eqo'+i).textContent=$('eq'+i).value;if(eqf[i])eqf[i].gain.value=+$('eq'+i).value;}
+EQF.forEach((_,i)=>$('eq'+i).oninput=()=>setEQ(i));
+Object.keys(EQP).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{EQP[n].forEach((v,i)=>{$('eq'+i).value=v;setEQ(i);});};$('eqp').appendChild(b);});
+
+/* DSP: compressor, delay, reverb, limiter */
+let dsp={};
+function impulse(sec){const n=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);}return b;}
+function buildDSP(from){
+  const comp=ctx.createDynamicsCompressor();comp.knee.value=12;comp.attack.value=.01;comp.release.value=.2;
+  const mk=ctx.createGain(),fx=ctx.createGain(),out=ctx.createGain(),dry=ctx.createGain();
+  const dl=ctx.createDelay(1.5),fb=ctx.createGain(),dw=ctx.createGain();
+  const cv=ctx.createConvolver(),rw=ctx.createGain();
+  const lim=ctx.createDynamicsCompressor();lim.knee.value=0;lim.attack.value=.002;lim.release.value=.08;
+  from.connect(comp);comp.connect(mk);mk.connect(fx);
+  fx.connect(dry);dry.connect(out);
+  fx.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(dw);dw.connect(out);
+  fx.connect(cv);cv.connect(rw);rw.connect(out);
+  out.connect(lim);lim.connect(analyser);
+  dsp={comp,mk,dl,fb,dw,cv,rw,lim,rsz:0};applyDSP();
+}
+function applyDSP(){
+  ['cm','dt','df','dm','rs','rm'].forEach(i=>{$(i+'o').textContent=i==='dt'?$(i).value+' ms':i==='rs'?($(i).value/10).toFixed(1)+' วิ':$(i).value+'%';});
+  if(!dsp.comp)return;
+  const c=+$('cm').value;dsp.comp.threshold.value=-c*.5;dsp.comp.ratio.value=1+c*.11;dsp.mk.gain.value=Math.pow(10,c*.1/20);
+  dsp.dl.delayTime.value=$('dt').value/1000;dsp.fb.gain.value=$('df').value/100;dsp.dw.gain.value=$('dm').value/100;
+  const s=+$('rs').value/10;if(dsp.rsz!==s){dsp.cv.buffer=impulse(s);dsp.rsz=s;}
+  dsp.rw.gain.value=$('rm').value/100;
+  const on=$('lim').checked;dsp.lim.threshold.value=on?-1:0;dsp.lim.ratio.value=on?20:1;
+}
+['cm','dt','df','dm','rs','rm','lim'].forEach(i=>{$(i).addEventListener('input',applyDSP);$(i).addEventListener('change',applyDSP);});
+$('dspReset').onclick=()=>{[['cm',0],['dt',300],['df',35],['dm',0],['rs',20],['rm',0]].forEach(([i,v])=>$(i).value=v);$('lim').checked=true;applyDSP();};
+applyDSP();
+
+/* Output device (Bluetooth speakers and headphones appear as system audio outputs) */
+async function listSinks(){
+  const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');
+  const sel=$('sinks');sel.innerHTML='<option value="">อุปกรณ์เริ่มต้นของระบบ</option>';
+  devs.forEach(d=>{if(d.deviceId==='default'||!d.deviceId)return;const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'อุปกรณ์เสียง';sel.appendChild(o);});
+  return devs;
+}
+async function setSink(id){init();
+  if(!ctx.setSinkId){status('เบราว์เซอร์นี้ยังเลือกอุปกรณ์เสียงออกไม่ได้ ให้เลือกลำโพงบลูทูธเป็นเอาต์พุตของระบบแทน หรือใช้ Chrome หรือ Edge รุ่นใหม่');return;}
+  try{await ctx.setSinkId(id||'');status(id?'ส่งเสียงออกอุปกรณ์ที่เลือกแล้ว':'ส่งเสียงออกอุปกรณ์เริ่มต้นของระบบ');}
+  catch(e){status('สลับอุปกรณ์ไม่สำเร็จ: '+e.message);}
+}
+$('btOut').onclick=async()=>{
+  init();
+  try{
+    if(navigator.mediaDevices&&navigator.mediaDevices.selectAudioOutput){
+      const d=await navigator.mediaDevices.selectAudioOutput();await listSinks();
+      $('sinks').value=d.deviceId;await setSink(d.deviceId);return;
+    }
+    const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());
+    const n=(await listSinks()).length;status('พบอุปกรณ์เสียงออก '+n+' รายการ เลือกจากรายการด้านข้างได้เลย');
+  }catch(e){status('ไม่ได้รับอนุญาตหรือไม่พบอุปกรณ์: '+e.message+' ตรวจสอบว่าจับคู่บลูทูธและเปิดใช้งานแล้ว');}
+};
+$('sinks').onchange=e=>setSink(e.target.value);
+
+/* Bluetooth MIDI controllers */
+$('midiBtn').onclick=async()=>{
+  if(!navigator.requestMIDIAccess){status('เบราว์เซอร์นี้ไม่รองรับ Web MIDI ใช้ Chrome หรือ Edge บนคอมพิวเตอร์หรือ Android');return;}
+  try{
+    const acc=await navigator.requestMIDIAccess();
+    const bind=()=>{const names=[];acc.inputs.forEach(i=>{names.push(i.name);i.onmidimessage=onMidi;});
+      $('midiInfo').innerHTML='คอนโทรลเลอร์ MIDI: <b>'+(names.join(', ')||'ยังไม่พบอุปกรณ์')+'</b><br>CC 7 = เด็ค A, CC 8 = เด็ค B, CC 10 = ครอสเฟดเดอร์, CC 11 = เสียงรวม';};
+    acc.onstatechange=bind;bind();status('เชื่อมต่อ MIDI แล้ว จับคู่คอนโทรลเลอร์บลูทูธกับระบบก่อนหากยังไม่ขึ้นในรายการ');
+  }catch(e){status('เชื่อมต่อ MIDI ไม่สำเร็จ: '+e.message);}
+};
+function onMidi(m){const [s,cc,v]=m.data;if((s&0xf0)!==0xb0)return;init();
+  const map={7:'va',8:'vb',10:'xf',11:'mv'};const id=map[cc];if(!id)return;
+  const el=$(id==='va'?'va':id==='vb'?'vb':id);el.value=Math.round(v/127*100);el.dispatchEvent(new Event('input'));}
+if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){$('btOut').hidden=true;$('sinks').hidden=true;status('โหมดแอป Android: เสียงจะออกลำโพงหรือหูฟังบลูทูธที่เชื่อมต่อกับโทรศัพท์โดยอัตโนมัติ');}
+</script>
+</body>
+</html>
